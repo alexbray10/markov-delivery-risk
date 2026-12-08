@@ -1,0 +1,16 @@
+data/raw/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.pytest_cache/
+.ipynb_checkpoints/
+web/node_modules/
+web/.next/
+web/out/
+web/.env*.local
+AGENTS.md
+web/AGENTS.md
+docs/
+.DS_Store
+Thumbs.db

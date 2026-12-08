@@ -1,0 +1,576 @@
+{
+  "schema_version": "2.0.0",
+  "metadata": {
+    "model_name": "Markov Chain Delivery Delay Risk Prediction (8-State Remaining Slack Ratio)",
+    "model_version": "2.0.0",
+    "trained_at_utc": "2026-12-05T09:44:55.227799+00:00",
+    "dataset_file": "olist_orders_dataset.csv",
+    "calendar_date_normalization": true,
+    "excluded_non_positive_promised_window": true,
+    "excluded_negative_slack": true,
+    "limitations": [
+      "Evaluated on completed delivered orders with valid timestamp sequences, positive promised windows, and non-negative remaining slack.",
+      "Probabilities and historical delay severity are frequency estimates at carrier handoff, not real-time GPS tracking or delivery guarantees.",
+      "Training orders whose actual delivery occurred after the training carrier-handoff cutoff are retained and logged in split_summary.temporal_cutoff_overlap."
+    ]
+  },
+  "preprocessing_audit": [
+    {
+      "step": "drop_duplicate_order_id",
+      "rows_before": 99441,
+      "rows_after": 99441,
+      "rows_dropped": 0
+    },
+    {
+      "step": "filter_delivered_orders",
+      "rows_before": 99441,
+      "rows_after": 96478,
+      "rows_dropped": 2963
+    },
+    {
+      "step": "drop_missing_timestamps",
+      "rows_before": 96478,
+      "rows_after": 96455,
+      "rows_dropped": 23
+    },
+    {
+      "step": "drop_invalid_timestamp_sequence",
+      "rows_before": 96455,
+      "rows_after": 95082,
+      "rows_dropped": 1373
+    },
+    {
+      "step": "drop_non_positive_promised_window",
+      "rows_before": 95082,
+      "rows_after": 95082,
+      "rows_dropped": 0
+    },
+    {
+      "step": "drop_negative_remaining_slack",
+      "rows_before": 95082,
+      "rows_after": 94753,
+      "rows_dropped": 329
+    }
+  ],
+  "split_summary": {
+    "total_clean_rows": 94753,
+    "ratios": {
+      "train": 0.7,
+      "validation": 0.15,
+      "test": 0.15
+    },
+    "train": {
+      "name": "train",
+      "count": 66327,
+      "proportion": 0.6999989446244446,
+      "carrier_handoff_min": "2016-10-08T10:34:01",
+      "carrier_handoff_max": "2018-04-13T22:12:44",
+      "late_count": 5046,
+      "on_time_count": 61281,
+      "late_rate": 0.07607761545072142
+    },
+    "validation": {
+      "name": "validation",
+      "count": 14213,
+      "proportion": 0.1500005276877777,
+      "carrier_handoff_min": "2018-04-13T22:13:34",
+      "carrier_handoff_max": "2018-06-20T14:20:00",
+      "late_count": 632,
+      "on_time_count": 13581,
+      "late_rate": 0.04446633363821853
+    },
+    "test": {
+      "name": "test",
+      "count": 14213,
+      "proportion": 0.1500005276877777,
+      "carrier_handoff_min": "2018-06-20T14:21:00",
+      "carrier_handoff_max": "2018-08-29T20:01:00",
+      "late_count": 502,
+      "on_time_count": 13711,
+      "late_rate": 0.03531977766833181
+    },
+    "temporal_cutoff_overlap": {
+      "train_cutoff_carrier_timestamp": "2018-04-13T22:12:44",
+      "train_cutoff_carrier_date": "2018-04-13",
+      "train_orders_delivered_after_cutoff_timestamp": 2420,
+      "train_orders_delivered_after_cutoff_timestamp_pct": 0.03648589563827702,
+      "train_orders_delivered_after_cutoff_date": 2376,
+      "train_orders_delivered_after_cutoff_date_pct": 0.03582251571758108,
+      "note": "Standard 70/15/15 chronological split sorted by order_delivered_carrier_date. Training orders delivered after the training carrier-handoff cutoff are retained and explicitly logged here for transparency."
+    }
+  },
+  "markov_model": {
+    "states": [
+      "Order Placed",
+      "Payment Approved",
+      "Handoff Critical Slack",
+      "Handoff Low Slack",
+      "Handoff Moderate Slack",
+      "Handoff High Slack",
+      "Delivered On Time",
+      "Delivered Late"
+    ],
+    "handoff_states": [
+      "Handoff Critical Slack",
+      "Handoff Low Slack",
+      "Handoff Moderate Slack",
+      "Handoff High Slack"
+    ],
+    "absorbing_states": [
+      "Delivered On Time",
+      "Delivered Late"
+    ],
+    "slack_ratio_cutoff_rule": {
+      "feature": "remaining_slack_ratio",
+      "formula": "remaining_slack_days / promised_window_days",
+      "method": "percentile",
+      "percentiles": [
+        5.0,
+        25.0,
+        50.0
+      ],
+      "cutoffs": {
+        "p5": 0.6190476190476191,
+        "p25": 0.8181818181818182,
+        "p50": 0.9
+      },
+      "tier_conditions": {
+        "Handoff Critical Slack": "ratio <= p5",
+        "Handoff Low Slack": "p5 < ratio <= p25",
+        "Handoff Moderate Slack": "p25 < ratio <= p50",
+        "Handoff High Slack": "ratio > p50"
+      }
+    },
+    "state_observation_counts": {
+      "Order Placed": 66327,
+      "Payment Approved": 66327,
+      "Handoff Critical Slack": 3329,
+      "Handoff Low Slack": 13282,
+      "Handoff Moderate Slack": 17421,
+      "Handoff High Slack": 32295,
+      "Delivered On Time": 61281,
+      "Delivered Late": 5046
+    },
+    "transition_counts": [
+      [
+        0,
+        66327,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        3329,
+        13282,
+        17421,
+        32295,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2549,
+        780
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        12096,
+        1186
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16153,
+        1268
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        30483,
+        1812
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "transition_matrix": [
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.050190721727200086,
+        0.20025027515189892,
+        0.2626532181464562,
+        0.4869057849744448,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.7656954040252328,
+        0.2343045959747672
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.9107062189429302,
+        0.08929378105706971
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.9272142816141439,
+        0.07278571838585615
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.9438922433813284,
+        0.05610775661867162
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "row_sums": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "handoff_delay_probabilities": {
+      "Handoff Critical Slack": 0.2343045959747672,
+      "Handoff Low Slack": 0.08929378105706971,
+      "Handoff Moderate Slack": 0.07278571838585615,
+      "Handoff High Slack": 0.05610775661867162
+    },
+    "historical_delay_severity": {
+      "Handoff Critical Slack": {
+        "late_count": 780,
+        "median_days_late": 6.0,
+        "mean_days_late": 9.20897435897436
+      },
+      "Handoff Low Slack": {
+        "late_count": 1186,
+        "median_days_late": 7.0,
+        "mean_days_late": 10.840640809443508
+      },
+      "Handoff Moderate Slack": {
+        "late_count": 1268,
+        "median_days_late": 7.0,
+        "mean_days_late": 11.720820189274448
+      },
+      "Handoff High Slack": {
+        "late_count": 1812,
+        "median_days_late": 7.0,
+        "mean_days_late": 11.927704194260485
+      }
+    },
+    "warnings": []
+  },
+  "baseline": {
+    "description": "Constant historical late rate computed strictly on training set.",
+    "late_probability": 0.07607761545072142
+  },
+  "threshold_selection": {
+    "selected_threshold": 0.16179918851591846,
+    "is_midpoint": true,
+    "is_interior_midpoint": true,
+    "selection_criterion": "maximize_validation_f1_prioritize_midpoint_on_tie",
+    "validation_metrics": {
+      "threshold": 0.16179918851591846,
+      "sample_count": 14213,
+      "positive_count": 632,
+      "negative_count": 13581,
+      "predicted_positive_count": 572,
+      "confusion_matrix": {
+        "tp": 115,
+        "tn": 13124,
+        "fp": 457,
+        "fn": 517
+      },
+      "accuracy": 0.9314711883486949,
+      "precision": 0.20104895104895104,
+      "recall": 0.1819620253164557,
+      "f1_score": 0.19102990033222592,
+      "brier_score": 0.04202127259831193,
+      "warnings": []
+    },
+    "candidates": [
+      {
+        "threshold": 0.02805387830933581,
+        "is_midpoint": true,
+        "is_interior_midpoint": false,
+        "f1_score": 0.08514651397777029,
+        "precision": 0.04446633363821853,
+        "recall": 1.0,
+        "accuracy": 0.04446633363821853,
+        "predicted_positive_count": 14213,
+        "confusion_matrix": {
+          "tp": 632,
+          "tn": 0,
+          "fp": 13581,
+          "fn": 0
+        }
+      },
+      {
+        "threshold": 0.05610775661867162,
+        "is_midpoint": false,
+        "is_interior_midpoint": false,
+        "f1_score": 0.08514651397777029,
+        "precision": 0.04446633363821853,
+        "recall": 1.0,
+        "accuracy": 0.04446633363821853,
+        "predicted_positive_count": 14213,
+        "confusion_matrix": {
+          "tp": 632,
+          "tn": 0,
+          "fp": 13581,
+          "fn": 0
+        }
+      },
+      {
+        "threshold": 0.06444673750226389,
+        "is_midpoint": true,
+        "is_interior_midpoint": true,
+        "f1_score": 0.123690036900369,
+        "precision": 0.06820771609962559,
+        "recall": 0.6629746835443038,
+        "accuracy": 0.5822838246675579,
+        "predicted_positive_count": 6143,
+        "confusion_matrix": {
+          "tp": 419,
+          "tn": 7857,
+          "fp": 5724,
+          "fn": 213
+        }
+      },
+      {
+        "threshold": 0.07278571838585615,
+        "is_midpoint": false,
+        "is_interior_midpoint": false,
+        "f1_score": 0.123690036900369,
+        "precision": 0.06820771609962559,
+        "recall": 0.6629746835443038,
+        "accuracy": 0.5822838246675579,
+        "predicted_positive_count": 6143,
+        "confusion_matrix": {
+          "tp": 419,
+          "tn": 7857,
+          "fp": 5724,
+          "fn": 213
+        }
+      },
+      {
+        "threshold": 0.08103974972146294,
+        "is_midpoint": true,
+        "is_interior_midpoint": true,
+        "f1_score": 0.15505683474205773,
+        "precision": 0.09503394069310468,
+        "recall": 0.4208860759493671,
+        "accuracy": 0.7960318018715261,
+        "predicted_positive_count": 2799,
+        "confusion_matrix": {
+          "tp": 266,
+          "tn": 11048,
+          "fp": 2533,
+          "fn": 366
+        }
+      },
+      {
+        "threshold": 0.08929378105706971,
+        "is_midpoint": false,
+        "is_interior_midpoint": false,
+        "f1_score": 0.15505683474205773,
+        "precision": 0.09503394069310468,
+        "recall": 0.4208860759493671,
+        "accuracy": 0.7960318018715261,
+        "predicted_positive_count": 2799,
+        "confusion_matrix": {
+          "tp": 266,
+          "tn": 11048,
+          "fp": 2533,
+          "fn": 366
+        }
+      },
+      {
+        "threshold": 0.16179918851591846,
+        "is_midpoint": true,
+        "is_interior_midpoint": true,
+        "f1_score": 0.19102990033222592,
+        "precision": 0.20104895104895104,
+        "recall": 0.1819620253164557,
+        "accuracy": 0.9314711883486949,
+        "predicted_positive_count": 572,
+        "confusion_matrix": {
+          "tp": 115,
+          "tn": 13124,
+          "fp": 457,
+          "fn": 517
+        }
+      },
+      {
+        "threshold": 0.2343045959747672,
+        "is_midpoint": false,
+        "is_interior_midpoint": false,
+        "f1_score": 0.19102990033222592,
+        "precision": 0.20104895104895104,
+        "recall": 0.1819620253164557,
+        "accuracy": 0.9314711883486949,
+        "predicted_positive_count": 572,
+        "confusion_matrix": {
+          "tp": 115,
+          "tn": 13124,
+          "fp": 457,
+          "fn": 517
+        }
+      },
+      {
+        "threshold": 0.6171522979873836,
+        "is_midpoint": true,
+        "is_interior_midpoint": false,
+        "f1_score": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "accuracy": 0.9555336663617815,
+        "predicted_positive_count": 0,
+        "confusion_matrix": {
+          "tp": 0,
+          "tn": 13581,
+          "fp": 0,
+          "fn": 632
+        }
+      }
+    ]
+  },
+  "test_evaluation": {
+    "markov_chain": {
+      "threshold": 0.16179918851591846,
+      "sample_count": 14213,
+      "positive_count": 502,
+      "negative_count": 13711,
+      "predicted_positive_count": 1404,
+      "confusion_matrix": {
+        "tp": 254,
+        "tn": 12561,
+        "fp": 1150,
+        "fn": 248
+      },
+      "accuracy": 0.9016393442622951,
+      "precision": 0.18091168091168092,
+      "recall": 0.5059760956175299,
+      "f1_score": 0.2665267576075551,
+      "brier_score": 0.03420087768992122,
+      "warnings": []
+    },
+    "baseline": {
+      "threshold": 0.16179918851591846,
+      "sample_count": 14213,
+      "positive_count": 502,
+      "negative_count": 13711,
+      "predicted_positive_count": 0,
+      "confusion_matrix": {
+        "tp": 0,
+        "tn": 13711,
+        "fp": 0,
+        "fn": 502
+      },
+      "accuracy": 0.9646802223316682,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1_score": 0.0,
+      "brier_score": 0.035733492314487005,
+      "warnings": [
+        "Zero denominator for Precision (TP + FP == 0); defaulted to 0.0.",
+        "Zero denominator for F1-score (Precision + Recall == 0); defaulted to 0.0."
+      ]
+    }
+  }
+}
