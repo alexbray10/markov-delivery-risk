@@ -79,10 +79,10 @@ const COPY: Record<
     unsyncedBadge: "Klik Hitung Risiko",
     clearLabel: "Bersihkan",
     presets: {
-      high: "Sangat Aman",
-      moderate: "Cukup",
-      low: "Mepet",
-      critical: "Kritis",
+      high: "Sisa Tinggi",
+      moderate: "Sisa Sedang",
+      low: "Sisa Rendah",
+      critical: "Sisa Kritis",
     },
     purchaseLabel: "Tanggal Pesan",
     handoffLabel: "Serah ke Kurir",
@@ -96,10 +96,10 @@ const COPY: Record<
     lowRisk: "Risiko Rendah",
     slackTitle: "Sisa Waktu Kirim",
     stateLabels: {
-      [STATE_CRITICAL_SLACK]: "Kritis",
-      [STATE_LOW_SLACK]: "Mepet",
-      [STATE_MODERATE_SLACK]: "Cukup",
-      [STATE_HIGH_SLACK]: "Sangat Lega",
+      [STATE_CRITICAL_SLACK]: "Sisa Kritis",
+      [STATE_LOW_SLACK]: "Sisa Rendah",
+      [STATE_MODERATE_SLACK]: "Sisa Sedang",
+      [STATE_HIGH_SLACK]: "Sisa Tinggi",
     },
     slackSubtext: (remaining, total) => `${remaining} dari ${total} hari`,
     deadlineTitle: "Batas Aman Serah Kurir",
@@ -131,10 +131,10 @@ const COPY: Record<
     unsyncedBadge: "Click Calculate Risk",
     clearLabel: "Clear",
     presets: {
-      high: "Ample",
-      moderate: "Moderate",
-      low: "Tight",
-      critical: "Critical",
+      high: "High Slack",
+      moderate: "Moderate Slack",
+      low: "Low Slack",
+      critical: "Critical Slack",
     },
     purchaseLabel: "Order Purchase",
     handoffLabel: "Carrier Handoff",
@@ -148,9 +148,9 @@ const COPY: Record<
     lowRisk: "Low Risk",
     slackTitle: "Remaining Slack",
     stateLabels: {
-      [STATE_CRITICAL_SLACK]: "Critical",
+      [STATE_CRITICAL_SLACK]: "Critical Slack",
       [STATE_LOW_SLACK]: "Low Slack",
-      [STATE_MODERATE_SLACK]: "Moderate",
+      [STATE_MODERATE_SLACK]: "Moderate Slack",
       [STATE_HIGH_SLACK]: "High Slack",
     },
     slackSubtext: (remaining, total) => `${remaining} of ${total} days`,
@@ -560,14 +560,14 @@ export default function PredictionPanel({ artifacts }: PredictionPanelProps) {
                 </div>
               </div>
 
-              <div className="mb-5 flex flex-wrap gap-1.5">
+              <div className="mb-5 grid grid-cols-2 gap-2">
                 {presets.map((preset) => (
                   <button
                     key={preset.key}
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => applyPreset(preset.handoffOffset, preset.promisedWindow)}
-                    className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-medium text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-100 disabled:opacity-50"
+                    className="w-full rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-center text-xs font-medium whitespace-nowrap text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-100 disabled:opacity-50"
                   >
                     {t.presets[preset.key]}
                   </button>
